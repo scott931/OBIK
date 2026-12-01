@@ -822,19 +822,18 @@
     }
 
     async function deliverEnquiry(subject, body, replyName, replyEmail) {
-      const response = await fetch(`https://formsubmit.co/ajax/${encodeURIComponent(OBIK_INBOX)}`, {
+      const response = await fetch('send-mail.php', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Accept: 'application/json',
         },
+        signal: AbortSignal.timeout(25000),
         body: JSON.stringify({
           name: replyName,
           email: replyEmail,
+          subject: subject,
           message: body,
-          _subject: subject,
-          _template: 'box',
-          _captcha: 'false',
         }),
       });
       const data = await response.json().catch(() => ({}));
@@ -856,10 +855,16 @@
         await deliverEnquiry(subject, body, replyName, replyEmail);
         const feedback = document.getElementById(feedbackId);
         const note = feedback ? feedback.querySelector('p') : null;
-        if (note) note.textContent = `Your message was sent to ${OBIK_INBOX}.`;
+        if (note) note.textContent = 'Your mail has been sent.';
         finishEnquiry(form, feedbackId);
       } catch (error) {
-        showFormError(errorId, error.message || `The message could not be sent. Please email ${OBIK_INBOX} directly.`);
+        const timedOut = error && (error.name === 'AbortError' || error.name === 'TimeoutError');
+        showFormError(
+          errorId,
+          timedOut
+            ? `The mail service did not respond. Please email ${OBIK_INBOX} directly.`
+            : (error.message || `The message could not be sent. Please email ${OBIK_INBOX} directly.`)
+        );
       } finally {
         if (button) {
           button.disabled = false;
