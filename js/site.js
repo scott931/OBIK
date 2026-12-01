@@ -30,7 +30,11 @@
       'gallery-1': { ...sitePhoto(0), label: 'Dignity & Everyday Joy' },
       'gallery-2': { ...sitePhoto(1), label: 'Family & Connection' },
       'gallery-3': { ...sitePhoto(3), label: 'Independence & Care' },
-      'about-hero': { ...sitePhoto(3), label: 'Who We Are at OBIK' },
+      'about-hero': {
+        primary: 'images/8.jpg',
+        secondary: 'images/8.jpg',
+        label: 'Who We Are at OBIK',
+      },
       'founder': {
         primary: 'images/dalcy.jpeg',
         secondary: 'images/dalcy.jpeg',
