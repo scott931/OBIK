@@ -32,7 +32,11 @@
         secondary: 'images/9.jpg',
         label: 'Intergenerational Warmth',
       },
-      'prog-diaspora': { ...sitePhoto(3), label: '01. OBIK Diaspora Care' },
+      'prog-diaspora': {
+        primary: 'images/6.jpg',
+        secondary: 'images/6.jpg',
+        label: '01. OBIK Diaspora Care',
+      },
       'prog-upkeep': { ...sitePhoto(2), label: '02. OBIK Upkeep & Social Protection' },
       'prog-health': { ...sitePhoto(4), label: '03. OBIK Health Access & Mobility' },
       'gallery-1': { ...sitePhoto(0), label: 'Dignity & Everyday Joy' },
@@ -761,7 +765,7 @@
     }
 
     // Change this to the inbox that should receive form messages.
-    const OBIK_INBOX = 'hello@obik.org';
+    const OBIK_INBOX = 'info@obik.africa';
     let lastEnquiryText = '';
 
     function fieldValue(id) {
@@ -813,15 +817,55 @@
       return true;
     }
 
-    function openEnquiryEmail(subject, body) {
+    function rememberEnquiry(subject, body) {
       lastEnquiryText = `To: ${OBIK_INBOX}\nSubject: ${subject}\n\n${body}`;
-      const href = `mailto:${OBIK_INBOX}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-      const link = document.createElement('a');
-      link.href = href;
-      link.style.display = 'none';
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
+    }
+
+    async function deliverEnquiry(subject, body, replyName, replyEmail) {
+      const response = await fetch(`https://formsubmit.co/ajax/${encodeURIComponent(OBIK_INBOX)}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({
+          name: replyName,
+          email: replyEmail,
+          message: body,
+          _subject: subject,
+          _template: 'box',
+          _captcha: 'false',
+        }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || String(data.success) !== 'true') {
+        throw new Error(data.message || 'The message could not be delivered.');
+      }
+    }
+
+    async function submitEnquiry(form, errorId, feedbackId, subject, body, replyName, replyEmail) {
+      const button = form.querySelector('button[type="submit"]');
+      const originalLabel = button ? button.textContent : '';
+      rememberEnquiry(subject, body);
+      showFormError(errorId, '');
+      if (button) {
+        button.disabled = true;
+        button.textContent = 'Sending…';
+      }
+      try {
+        await deliverEnquiry(subject, body, replyName, replyEmail);
+        const feedback = document.getElementById(feedbackId);
+        const note = feedback ? feedback.querySelector('p') : null;
+        if (note) note.textContent = `Your message was sent to ${OBIK_INBOX}.`;
+        finishEnquiry(form, feedbackId);
+      } catch (error) {
+        showFormError(errorId, error.message || `The message could not be sent. Please email ${OBIK_INBOX} directly.`);
+      } finally {
+        if (button) {
+          button.disabled = false;
+          button.textContent = originalLabel;
+        }
+      }
     }
 
     function copyLastEnquiry() {
@@ -872,8 +916,7 @@
         fields.message,
       ].join('\n');
 
-      openEnquiryEmail(subject, body);
-      finishEnquiry(form, 'partner-feedback');
+      submitEnquiry(form, 'partner-error', 'partner-feedback', subject, body, fields.name, fields.email);
     }
 
     function setContactTopic(topic) {
@@ -912,12 +955,11 @@
         fields.message,
       ].join('\n');
 
-      openEnquiryEmail(subject, body);
-      finishEnquiry(form, 'contact-feedback');
+      submitEnquiry(form, 'contact-error', 'contact-feedback', subject, body, fields.name, fields.email);
     }
 
     function bindInboxAddress() {
-      document.querySelectorAll('a[href^="mailto:hello@obik.org"], #obik-inbox-link').forEach((link) => {
+      document.querySelectorAll('a[href^="mailto:info@obik.africa"], a[href^="mailto:hello@obik.org"], #obik-inbox-link').forEach((link) => {
         const raw = link.getAttribute('href') || '';
         const query = raw.includes('?') ? raw.slice(raw.indexOf('?')) : '';
         link.href = `mailto:${OBIK_INBOX}${query}`;
